@@ -1,0 +1,31 @@
+name: Supabase Keep-Alive
+
+# Verhindert, dass das kostenlose Supabase-Projekt nach 7 Tagen ohne
+# Datenbank-Aktivität pausiert wird. Macht 2x pro Woche eine winzige Abfrage.
+#
+# Einrichtung (einmalig):
+#   GitHub-Repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+#     SUPABASE_URL        = https://DEINPROJEKT.supabase.co
+#     SUPABASE_ANON_KEY   = der öffentliche anon-Key (steht auch im Frontend, ist unkritisch)
+#
+# Danach läuft der Job automatisch. Manuell testen: Tab "Actions" -> "Run workflow".
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'   # Montag & Donnerstag, 06:17 UTC
+  workflow_dispatch:           # erlaubt manuelles Auslösen
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Datenbank kurz anstoßen (hält Supabase aktiv)
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/finds?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "HTTP $code von Supabase"
+          # 200 (ok) oder 401/403 (RLS) sind beide gültig – die DB hat die Anfrage
+          # verarbeitet und der Inaktivitäts-Timer ist zurückgesetzt.
+          if [ "$code" = "000" ]; then echo "Keine Antwort – URL/Secret prüfen"; exit 1; fi

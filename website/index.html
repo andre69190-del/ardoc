@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARDOC – Archäologische Dokumentation | MaßBots Walldorf</title>
+<meta name="description" content="ARDOC ist die Web-App für digitale archäologische Dokumentation. Entwickelt vom FLL-Team MaßBots Walldorf.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%233D2B1F'/%3E%3Ctext x='64' y='82' font-family='Georgia,serif' font-size='56' font-weight='bold' fill='%23F7F4F0' text-anchor='middle'%3EA%3C/text%3E%3Crect x='24' y='94' width='80' height='3' rx='1.5' fill='%23C75B39'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════ */
+/*  CSS VARIABLES & RESET                 */
+/* ═══════════════════════════════════════ */
+:root {
+  --earth: #3D2B1F;
+  --earth-light: #5C3D2E;
+  --terra: #B85042;
+  --terra-dark: #8B3A30;
+  --sand: #E7E8D1;
+  --sand-light: #F5F0EB;
+  --warm: #FBF8F4;
+  --accent: #D4A843;
+  --accent-glow: #E8C76A;
+  --text: #2D2926;
+  --text-muted: #6B5E57;
+  --white: #FFFFFF;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+
+  --nav-height: 70px;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: var(--nav-height); }
+
+body {
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--warm);
+  line-height: 1.65;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+
+/* ═══════════════════════════════════════ */
+/*  ANIMATIONS                            */
+/* ═══════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slideLeft {
+  from { opacity: 0; transform: translateX(60px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(-60px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-5%, -10%); }
+  30% { transform: translate(3%, -15%); }
+  50% { transform: translate(12%, 9%); }
+  70% { transform: translate(9%, 4%); }
+  90% { transform: translate(-1%, 7%); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+.reveal-delay-5 { transition-delay: 0.5s; }
+
+/* grain overlay removed */
+
+/* ═══════════════════════════════════════ */
+/*  NAVIGATION                            */
+/* ═══════════════════════════════════════ */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--nav-height);
+  background: rgba(61, 43, 31, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(1.2rem, 4vw, 3rem);
+  border-bottom: 2px solid var(--accent);
+  transition: background 0.3s;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.3rem;
+  color: var(--white);
+  letter-spacing: -0.02em;
+}
+.nav-brand img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+}
+
+.nav-links {
+  display: flex;
+  gap: 0.2rem;
+  list-style: none;
+}
+.nav-links a {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  border-radius: 6px;
+  transition: all 0.25s;
+  letter-spacing: 0.01em;
+}
+.nav-links a:hover {
+  color: var(--white);
+  background: rgba(255,255,255,0.08);
+}
+
+.nav-cta {
+  background: var(--terra) !important;
+  color: var(--white) !important;
+  font-weight: 600 !important;
+  padding: 0.55rem 1.2rem !important;
+}
+.nav-cta:hover {
+  background: var(--terra-dark) !important;
+}
+
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+.menu-toggle span {
+  width: 24px;
+  height: 2px;
+  background: var(--white);
+  border-radius: 2px;
+  transition: all 0.3s;
+}
+
+/* ═══════════════════════════════════════ */
+/*  HERO                                  */
+/* ═══════════════════════════════════════ */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--earth);
+  overflow: hidden;
+  padding: calc(var(--nav-height) + 2rem) 2rem 4rem;
+}
+
+/* simple bottom edge */
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: var(--warm);
+  clip-path: polygon(0 70%, 100% 0, 100% 100%, 0 100%);
+  z-index: 2;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  max-width: 900px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(212, 168, 67, 0.12);
+  border: 1px solid rgba(212, 168, 67, 0.3);
+  padding: 0.45rem 1.2rem;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-glow);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 1.8rem;
+  animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-logo {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 2rem;
+  animation: scaleIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  filter: drop-shadow(0 8px 40px rgba(212, 168, 67, 0.3));
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+  animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.hero h1 .accent {
+  color: var(--accent-glow);
+  font-style: italic;
+}
+
+.hero-sub {
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  color: rgba(255, 255, 255, 0.65);
+  max-width: 560px;
+  margin: 1rem auto 2.5rem;
+  line-height: 1.6;
+  animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
+
+/* ═══════════════════════════════════════ */
+/*  BUTTONS                               */
+/* ═══════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 2rem;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  letter-spacing: 0.01em;
+}
+
+.btn-primary {
+  background: var(--terra);
+  color: var(--white);
+  box-shadow: 0 4px 20px rgba(184, 80, 66, 0.35);
+}
+.btn-primary:hover {
+  background: var(--terra-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(184, 80, 66, 0.45);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--white);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+.btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent-glow);
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════ */
+/*  SECTIONS                              */
+/* ═══════════════════════════════════════ */
+section {
+  padding: clamp(4rem, 8vw, 7rem) clamp(1.2rem, 4vw, 3rem);
+}
+
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--terra);
+  margin-bottom: 0.8rem;
+}
+/* no decorative line */
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin-bottom: 1rem;
+}
+
+.section-desc {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  max-width: 600px;
+  line-height: 1.7;
+  margin-bottom: 3rem;
+}
+
+/* ═══════════════════════════════════════ */
+/*  TEAM                                  */
+/* ═══════════════════════════════════════ */
+#team { background: var(--warm); }
+
+.team-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.team-member {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--white);
+  border-radius: 50px;
+  padding: 0.6rem 1.3rem 0.6rem 0.8rem;
+  border: 1px solid rgba(0,0,0,0.06);
+  font-size: 1rem;
+  font-weight: 600;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.team-member:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(61, 43, 31, 0.08);
+}
+.team-member .emoji {
+  font-size: 1.4rem;
+}
+
+/* ═══════════════════════════════════════ */
+/*  GOAL                                  */
+/* ═══════════════════════════════════════ */
+#ziel {
+  background: var(--earth);
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+/* no radial gradients */
+
+#ziel .section-inner {
+  position: relative;
+  z-index: 1;
+}
+
+#ziel .section-label { color: var(--accent-glow); }
+#ziel .section-label::before { background: var(--accent); }
+#ziel .section-title { color: var(--white); }
+#ziel .section-desc { color: rgba(255,255,255,0.65); }
+
+.goal-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.goal-text p {
+  color: rgba(255,255,255,0.8);
+  font-size: 1.05rem;
+  line-height: 1.75;
+  margin-bottom: 1.5rem;
+}
+
+.goal-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+
+.stat-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 1.5rem;
+  text-align: center;
+  transition: all 0.3s;
+}
+.stat-card:hover {
+  background: rgba(255,255,255,0.08);
+  transform: translateY(-3px);
+}
+.stat-number {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--accent-glow);
+  line-height: 1;
+  margin-bottom: 0.4rem;
+}
+.stat-label {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.55);
+  font-weight: 500;
+}
+
+/* ═══════════════════════════════════════ */
+/*  FEATURES                              */
+/* ═══════════════════════════════════════ */
+#features { background: var(--sand-light); }
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.feature-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2rem;
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 50px rgba(61, 43, 31, 0.1);
+}
+
+.feature-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.2rem;
+}
+.feature-icon.orange { background: rgba(184, 80, 66, 0.1); }
+.feature-icon.gold { background: rgba(212, 168, 67, 0.12); }
+.feature-icon.green { background: rgba(120, 160, 80, 0.1); }
+.feature-icon.blue { background: rgba(80, 120, 180, 0.1); }
+
+.feature-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.feature-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.feature-tag {
+  display: inline-block;
+  margin-top: 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.25rem 0.7rem;
+  border-radius: 100px;
+  background: var(--sand);
+  color: var(--earth-light);
+}
+
+/* ═══════════════════════════════════════ */
+/*  ROADMAP                               */
+/* ═══════════════════════════════════════ */
+#roadmap {
+  background: var(--earth);
+  color: var(--white);
+}
+#roadmap .section-label { color: var(--accent-glow); }
+#roadmap .section-title { color: var(--white); }
+#roadmap .section-desc { color: rgba(255,255,255,0.6); }
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+.roadmap-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1.2rem;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  transition: background 0.3s;
+  min-width: 0;
+  overflow: hidden;
+}
+.roadmap-item:hover {
+  background: rgba(255,255,255,0.08);
+}
+.roadmap-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+.roadmap-item h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.2rem;
+}
+.roadmap-item p {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════ */
+/*  ERFOLGE (achievements)                */
+/* ═══════════════════════════════════════ */
+#erfolge { background: var(--warm); }
+
+.erfolge-timeline {
+  position: relative;
+  padding-left: 2.5rem;
+}
+.erfolge-timeline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--terra), var(--accent), var(--sand));
+  border-radius: 3px;
+}
+
+.erfolg-item {
+  position: relative;
+  margin-bottom: 2rem;
+  padding: 1.5rem 2rem;
+  background: var(--white);
+  border-radius: 14px;
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: all 0.3s;
+}
+.erfolg-item:hover {
+  transform: translateX(6px);
+  box-shadow: 0 8px 30px rgba(61, 43, 31, 0.08);
+}
+.erfolg-item::before {
+  content: '';
+  position: absolute;
+  left: -2.65rem;
+  top: 1.8rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--terra);
+  border: 3px solid var(--warm);
+}
+
+.erfolg-year {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--terra);
+  margin-bottom: 0.4rem;
+}
+.erfolg-item h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.erfolg-item p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.erfolg-highlight {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--terra), var(--terra-dark));
+  color: var(--white);
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+/* ═══════════════════════════════════════ */
+/*  ZIELGRUPPE (target audience)          */
+/* ═══════════════════════════════════════ */
+#zielgruppe {
+  background: var(--sand-light);
+}
+
+.audience-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.audience-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  border: 1px solid rgba(0,0,0,0.04);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.audience-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 50px rgba(61, 43, 31, 0.1);
+}
+
+.audience-emoji {
+  font-size: 3rem;
+  margin-bottom: 1.2rem;
+  display: block;
+}
+
+.audience-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+}
+.audience-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════ */
+/*  EXPERTS                               */
+/* ═══════════════════════════════════════ */
+#experten {
+  background: var(--earth);
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+/* no radial gradients */
+
+#experten .section-inner { position: relative; z-index: 1; }
+#experten .section-label { color: var(--accent-glow); }
+#experten .section-label::before { background: var(--accent); }
+#experten .section-title { color: var(--white); }
+#experten .section-desc { color: rgba(255,255,255,0.6); }
+
+.expert-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.expert-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.3s;
+}
+.expert-card:hover {
+  background: rgba(255,255,255,0.07);
+  transform: translateY(-4px);
+}
+
+.expert-quote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: rgba(255,255,255,0.85);
+  line-height: 1.6;
+  margin-bottom: 1.2rem;
+  position: relative;
+  padding-left: 1.5rem;
+}
+.expert-quote::before {
+  content: '\201E';
+  position: absolute;
+  left: -0.1rem;
+  top: -0.3rem;
+  font-size: 2.5rem;
+  color: var(--accent);
+  font-style: normal;
+  line-height: 1;
+}
+
+.expert-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--accent-glow);
+}
+.expert-inst {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.45);
+  margin-top: 0.15rem;
+}
+
+/* ═══════════════════════════════════════ */
+/*  CTA / APP SECTION                     */
+/* ═══════════════════════════════════════ */
+#app {
+  background: linear-gradient(135deg, var(--terra), var(--terra-dark));
+  color: var(--white);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+/* no radial gradients */
+
+#app .section-inner { position: relative; z-index: 1; }
+#app .section-label { color: rgba(255,255,255,0.7); }
+#app .section-label::before { background: rgba(255,255,255,0.5); }
+#app .section-title { color: var(--white); margin-bottom: 0.6rem; }
+
+.app-subtitle {
+  font-size: 1.1rem;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: 2.5rem;
+  max-width: 500px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.app-cta-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5rem;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 2rem 3rem;
+  backdrop-filter: blur(10px);
+  margin-bottom: 2rem;
+}
+
+.qr-wrap {
+  width: 140px;
+  height: 140px;
+  background: var(--white);
+  border-radius: 14px;
+  padding: 10px;
+  flex-shrink: 0;
+}
+.qr-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-link-info {
+  text-align: left;
+}
+.app-link-info h3 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.app-link-info p {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 1rem;
+}
+
+.app-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255,255,255,0.15);
+  padding: 0.6rem 1.2rem;
+  border-radius: 10px;
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.2);
+  transition: all 0.3s;
+}
+.app-url:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+/* ═══════════════════════════════════════ */
+/*  ANLEITUNG (guide)                     */
+/* ═══════════════════════════════════════ */
+#anleitung { background: var(--warm); }
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  counter-reset: step;
+}
+
+.step-card {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 2rem 1.5rem;
+  border: 1px solid rgba(0,0,0,0.04);
+  position: relative;
+  counter-increment: step;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.step-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(61, 43, 31, 0.08);
+}
+.step-card::before {
+  content: counter(step);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--sand);
+  line-height: 1;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.step-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.step-card p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ═══════════════════════════════════════ */
+/*  FOOTER                                */
+/* ═══════════════════════════════════════ */
+footer {
+  background: var(--earth);
+  color: rgba(255,255,255,0.6);
+  padding: 3rem clamp(1.2rem, 4vw, 3rem) 2rem;
+}
+
+.footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+.footer-brand img {
+  width: 32px;
+  border-radius: 50%;
+}
+
+footer a {
+  color: rgba(255,255,255,0.6);
+  transition: color 0.2s;
+}
+footer a:hover {
+  color: var(--accent-glow);
+}
+
+.footer-links {
+  list-style: none;
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.footer-copy {
+  font-size: 0.8rem;
+  text-align: center;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  max-width: 1100px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ═══════════════════════════════════════ */
+/*  LEGAL PAGES (modals)                  */
+/* ═══════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+.modal-overlay.active { display: flex; }
+
+.modal-content {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 3rem;
+  max-width: 650px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sand-light);
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.modal-close:hover { background: var(--sand); }
+
+.modal-content h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  margin-bottom: 1.5rem;
+}
+.modal-content h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.modal-content p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-bottom: 0.8rem;
+}
+
+/* ═══════════════════════════════════════ */
+/*  RESPONSIVE                            */
+/* ═══════════════════════════════════════ */
+@media (max-width: 900px) {
+  .goal-columns { grid-template-columns: 1fr; }
+  .audience-cards { grid-template-columns: 1fr; }
+  .steps-grid { grid-template-columns: 1fr 1fr; }
+  .features-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    background: rgba(61, 43, 31, 0.98);
+    padding: 1rem;
+    border-bottom: 2px solid var(--accent);
+  }
+  .menu-toggle { display: flex; }
+
+  .app-cta-box {
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+  .app-link-info { text-align: center; }
+  .steps-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .hero h1 { font-size: 2.5rem; }
+  .hero-logo { width: 100px; height: 100px; }
+  .roadmap-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ NAVIGATION ════════════════ -->
+<nav class="nav">
+  <a href="#" class="nav-brand">
+    <img src="assets/logo.png" alt="MaßBots Logo">
+    <span>MaßBots</span>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#team">Team</a></li>
+    <li><a href="#ziel">Unser Ziel</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#erfolge">Erfolge</a></li>
+    <li><a href="#experten">Experten</a></li>
+    <li><a href="https://ardoc-massbots.netlify.app" target="_blank" class="nav-cta">App testen &rarr;</a></li>
+  </ul>
+  <button class="menu-toggle" id="menuToggle" aria-label="Menü">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ════════════════ HERO ════════════════ -->
+<section class="hero" id="hero">
+  <div class="hero-content">
+    <div class="hero-badge">FIRST LEGO League 2025/26 &middot; UNEARTHED</div>
+    <img src="assets/logo.png" alt="MaßBots Logo" class="hero-logo">
+    <h1>Wir sind die <span class="accent">MaßBots.</span></h1>
+    <p class="hero-sub">7 Kids aus Walldorf und Umgebung digitalisieren die Archäologie — mit ARDOC, unserer Web-App für die Dokumentation archäologischer Funde.</p>
+    <div class="hero-actions">
+      <a href="https://ardoc-massbots.netlify.app" target="_blank" class="btn btn-primary">App testen &rarr;</a>
+      <a href="#features" class="btn btn-outline">Features entdecken</a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ TEAM ════════════════ -->
+<section id="team">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Unser Team</div>
+      <h2 class="section-title">7 Kids. 1 Mission.</h2>
+      <p class="section-desc">Wir sind zwischen 9 und 14 Jahre alt, kommen aus Walldorf und Umgebung und teilen eine Leidenschaft: mit Technologie echte Probleme lösen.</p>
+    </div>
+    <div class="team-row reveal">
+      <div class="team-member"><span class="emoji">&#x1F3A4;</span> Yara</div>
+      <div class="team-member"><span class="emoji">&#x1F310;</span> Lorena</div>
+      <div class="team-member"><span class="emoji">&#x1F4F1;</span> Ilyas</div>
+      <div class="team-member"><span class="emoji">&#x1F4AC;</span> Antonia</div>
+      <div class="team-member"><span class="emoji">&#x1F4BB;</span> Jona</div>
+      <div class="team-member"><span class="emoji">&#x1F3F0;</span> Lena</div>
+      <div class="team-member"><span class="emoji">&#x1F527;</span> Kai</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ ZIEL ════════════════ -->
+<section id="ziel">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Unser Ziel</div>
+      <h2 class="section-title">Damit Wissen aus der<br>Vergangenheit nicht verloren geht.</h2>
+    </div>
+    <div class="goal-columns">
+      <div class="goal-text reveal">
+        <p>Auf archäologischen Grabungen wird noch immer mit Papier, Stift und Tabellen dokumentiert. Das kostet Zeit, erzeugt Fehler — und bei Regen geht alles kaputt.</p>
+        <p>Wir haben ARDOC entwickelt: eine Web-App, die auf jedem Gerät läuft — direkt im Browser. Mit Spracheingabe, GPS, geführten Fotos und QR-Codes wird jeder Fund schnell und vollständig erfasst.</p>
+        <p>Über 30 Archäolog:innen aus Ämtern, Universitäten und Vereinen haben ARDOC getestet. Das Ergebnis: eine App, die Papier und Fehler ersetzt.</p>
+      </div>
+      <div class="goal-stats reveal reveal-delay-2">
+        <div class="stat-card">
+          <div class="stat-number">180+</div>
+          <div class="stat-label">Stunden Arbeit</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">5</div>
+          <div class="stat-label">Iterationen</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">20+</div>
+          <div class="stat-label">App-Features</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">0 &euro;</div>
+          <div class="stat-label">für den Anwender</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ FEATURES ════════════════ -->
+<section id="features">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">App-Funktionen</div>
+      <h2 class="section-title">Alles, was Archäolog:innen brauchen.</h2>
+      <p class="section-desc">ARDOC vereint Feld-Dokumentation und Labor-Auswertung in einer einzigen App — für Handy und Laptop.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon orange">&#x1F3A4;</div>
+        <h3>Spracheingabe</h3>
+        <p>Diktiere Notizen und Interpretationen direkt auf der Grabung — freihändig und schnell.</p>
+        <span class="feature-tag">Feld-Modus</span>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon gold">&#x1F4CD;</div>
+        <h3>GPS-Koordinaten</h3>
+        <p>Jeder Fund wird automatisch mit GPS-Position erfasst und auf der Karte angezeigt.</p>
+        <span class="feature-tag">Feld-Modus</span>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon green">&#x1F4F7;</div>
+        <h3>Geführte Fotos</h3>
+        <p>Schritt-für-Schritt Foto-Dokumentation mit Labels — Vorderseite, Rückseite, Detail.</p>
+        <span class="feature-tag">Feld-Modus</span>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon blue">&#x1F4CA;</div>
+        <h3>Statistiken & Diagramme</h3>
+        <p>Interaktive Auswertungen: Material-Verteilung, Zeitverläufe und Fund-Analysen.</p>
+        <span class="feature-tag">Labor-Modus</span>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon orange">&#x1F4C4;</div>
+        <h3>PDF-Berichte</h3>
+        <p>Professionelle Fundberichte mit Deckblatt, Fotos und QR-Codes — per Klick generiert.</p>
+        <span class="feature-tag">Labor-Modus</span>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon gold">&#x1F50D;</div>
+        <h3>Fundvergleich</h3>
+        <p>Bis zu 4 Funde nebeneinander vergleichen — ideal für Keramik, Münzen oder Knochen.</p>
+        <span class="feature-tag">Labor-Modus</span>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon blue">&#x1F3F7;</div>
+        <h3>QR-Codes & Fundzettel</h3>
+        <p>Drucke Fundzettel mit QR-Codes aus — 8 Stück pro A4-Seite, scannbar mit jedem Handy.</p>
+        <span class="feature-tag">Export</span>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon orange">&#x2601;</div>
+        <h3>Cloud-Sync & Sicherheit</h3>
+        <p>Daten sicher in der EU-Cloud. Row-Level Security: jeder sieht nur seine eigenen Funde.</p>
+        <span class="feature-tag">Supabase</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ ROADMAP ════════════════ -->
+<section id="roadmap">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Roadmap</div>
+      <h2 class="section-title">Was wir noch vorhaben.</h2>
+      <p class="section-desc">ARDOC wird ständig weiterentwickelt. Diese Features sind als nächstes geplant.</p>
+    </div>
+    <div class="roadmap-grid">
+      <div class="roadmap-item reveal">
+        <span class="roadmap-icon">&#x1F4D0;</span>
+        <h3>3D-Scans</h3>
+        <p>Funde direkt per Handy-Kamera scannen und als 3D-Modell speichern.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-1">
+        <span class="roadmap-icon">&#x1F576;</span>
+        <h3>VR-Ansicht</h3>
+        <p>Grabungen virtuell begehen und dokumentierte Funde im 3D-Raum betrachten.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-2">
+        <span class="roadmap-icon">&#x1F4F4;</span>
+        <h3>Self-Hosting</h3>
+        <p>ARDOC auf eigenen Servern betreiben — für maximale Datenkontrolle.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-3">
+        <span class="roadmap-icon">&#x1F30D;</span>
+        <h3>Mehrsprachigkeit</h3>
+        <p>ARDOC in Englisch, Französisch und weiteren Sprachen verfügbar machen.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-4">
+        <span class="roadmap-icon">&#x1F9E0;</span>
+        <h3>KI-Erkennung</h3>
+        <p>Fundmaterial per KI automatisch erkennen und vorschlagen lassen.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-5">
+        <span class="roadmap-icon">&#x270D;</span>
+        <h3>Handskizzen</h3>
+        <p>Grabungsprofile und Fundskizzen direkt auf dem Tablet zeichnen.</p>
+      </div>
+      <div class="roadmap-item reveal">
+        <span class="roadmap-icon">&#x1F4CD;</span>
+        <h3>Koordinatensysteme</h3>
+        <p>Lokale Grabungskoordinaten mit GPS-Daten verknüpfen.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-1">
+        <span class="roadmap-icon">&#x1F512;</span>
+        <h3>DSGVO-Konformität</h3>
+        <p>Volle Datenschutz-Compliance für den Einsatz an Institutionen.</p>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-2">
+        <span class="roadmap-icon">&#x1F4F4;</span>
+        <h3>Offline-fähig</h3>
+        <p>Funktioniert komplett ohne Internet. Daten werden synchronisiert, sobald Empfang da ist.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ ERFOLGE ════════════════ -->
+<section id="erfolge">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Unsere Erfolge</div>
+      <h2 class="section-title">Ausgezeichnet &amp; qualifiziert.</h2>
+      <p class="section-desc">Unsere Arbeit wurde bei mehreren Wettbewerben prämiert.</p>
+    </div>
+    <div class="erfolge-timeline">
+      <div class="erfolg-item reveal">
+        <div class="erfolg-year">FLL 2025/26 — Regio Heilbronn</div>
+        <h3>1. Platz Forschung</h3>
+        <p>Nominiert: Grundwerte, Roboterdesign &middot; 4. Platz Robot Game</p>
+        <span class="erfolg-highlight">2. Platz Champion — Qualifikation</span>
+      </div>
+      <div class="erfolg-item reveal reveal-delay-1">
+        <div class="erfolg-year">WRO 2025 — Deutschlandfinale</div>
+        <h3>7. Platz Elementary</h3>
+        <p>Qualifikation für das nationale Finale in Deutschland.</p>
+      </div>
+      <div class="erfolg-item reveal reveal-delay-2">
+        <div class="erfolg-year">WRO 2025 — Regio</div>
+        <h3>1. Platz Elementary &middot; 5. Platz Junior</h3>
+        <p>Doppelte Platzierung in zwei Altersklassen.</p>
+      </div>
+      <div class="erfolg-item reveal reveal-delay-3">
+        <div class="erfolg-year">FLL 2024/25 — Regio Heilbronn</div>
+        <h3>1. Platz Roboterdesign</h3>
+        <p>Nominiert: Grundwerte.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ ZIELGRUPPE ════════════════ -->
+<section id="zielgruppe">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Zielgruppe</div>
+      <h2 class="section-title">Für alle, die graben.</h2>
+      <p class="section-desc">ARDOC wurde für drei Zielgruppen entwickelt — und mit allen getestet.</p>
+    </div>
+    <div class="audience-cards">
+      <div class="audience-card reveal">
+        <span class="audience-emoji">&#x1F9D1;&#x200D;&#x1F33E;</span>
+        <h3>Hobby-Archäolog:innen</h3>
+        <p>Einfacher Modus, verständliche Sprache, Anleitung inklusive. Perfekt für den Einstieg in die Dokumentation.</p>
+      </div>
+      <div class="audience-card reveal reveal-delay-1">
+        <span class="audience-emoji">&#x1F9D1;&#x200D;&#x1F52C;</span>
+        <h3>Professionelle Archäolog:innen</h3>
+        <p>Kontrollierte Vokabulare (LAD-BW), CSV-Export mit 19 Spalten, Profi-Modus und Fundzettel-Druck.</p>
+      </div>
+      <div class="audience-card reveal reveal-delay-2">
+        <span class="audience-emoji">&#x1F393;</span>
+        <h3>Forscher:innen</h3>
+        <p>Statistiken, Fundvergleiche, Cloud-Sync und strukturierte Daten für die wissenschaftliche Auswertung.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ EXPERTEN ════════════════ -->
+<section id="experten">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">Expertenmeinungen</div>
+      <h2 class="section-title">Was Archäolog:innen sagen.</h2>
+      <p class="section-desc">Feedback aus Interviews, Theaterstück-Aufführungen und E-Mail-Austausch mit über 30 Expert:innen.</p>
+    </div>
+    <div class="expert-grid">
+      <div class="expert-card reveal">
+        <p class="expert-quote">Ihr habt wirklich ein Problem gelöst — für uns und viele andere Grabungen.</p>
+        <div class="expert-name">Roland Prien</div>
+        <div class="expert-inst">Archäologe, Burg Wersau</div>
+      </div>
+      <div class="expert-card reveal reveal-delay-1">
+        <p class="expert-quote">Ich habe mir die App angesehen und bin wirklich beeindruckt, tolle Arbeit!</p>
+        <div class="expert-name">Marco Schrickel</div>
+        <div class="expert-inst">Landesamt für Denkmalpflege, Regierungspräsidium Stuttgart</div>
+      </div>
+      <div class="expert-card reveal reveal-delay-2">
+        <p class="expert-quote">Die Benutzeroberfläche ist sehr freundlich. Die Oberfläche reagiert äußerst schnell und läuft flüssig. Die Statistiken sind eine schöne Ergänzung.</p>
+        <div class="expert-name">Ruhr-Universität Bochum</div>
+        <div class="expert-inst">Lehrgrabung, Archäologisches Institut</div>
+      </div>
+      <div class="expert-card reveal reveal-delay-3">
+        <p class="expert-quote">Ich finde die App jetzt schon super und würde sie sehr gerne bei meiner ersten Grabung testweise verwenden.</p>
+        <div class="expert-name">Klaus Schindl</div>
+        <div class="expert-inst">Verein Erlebnis Archäologie, Eggenburg (Österreich)</div>
+      </div>
+      <div class="expert-card reveal reveal-delay-4">
+        <p class="expert-quote">Mir gefällt die App. Deutlich benutzerfreundlicher als das, womit ich bisher gearbeitet habe.</p>
+        <div class="expert-name">Felix Koch M.A.</div>
+        <div class="expert-inst">Landesamt für Denkmalpflege Baden-Württemberg</div>
+      </div>
+      <div class="expert-card reveal reveal-delay-5">
+        <p class="expert-quote">Gezeigt, wie wichtig Feedback und Iteration sind.</p>
+        <div class="expert-name">Tina Schöbel</div>
+        <div class="expert-inst">Archäologin, Burg Wersau</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ APP CTA ════════════════ -->
+<section id="app">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">ARDOC ausprobieren</div>
+      <h2 class="section-title">Jetzt testen — kostenlos.</h2>
+      <p class="app-subtitle">ARDOC läuft direkt im Browser. Kein Download, kein Abo. Einfach öffnen und loslegen.</p>
+    </div>
+    <div class="app-cta-box reveal reveal-delay-1">
+      <div class="qr-wrap">
+        <img src="assets/qrcode.png" alt="QR-Code zu ARDOC">
+      </div>
+      <div class="app-link-info">
+        <h3>ARDOC öffnen</h3>
+        <p>Scanne den QR-Code oder klicke auf den Link:</p>
+        <a href="https://ardoc-massbots.netlify.app" target="_blank" class="app-url">
+          &#x1F517; ardoc-massbots.netlify.app
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ ANLEITUNG ════════════════ -->
+<section id="anleitung">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">So funktioniert's</div>
+      <h2 class="section-title">In 4 Schritten zum ersten Fund.</h2>
+      <p class="section-desc">ARDOC ist so einfach, dass du sofort loslegen kannst.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <h3>App öffnen</h3>
+        <p>Öffne ARDOC im Browser — auf dem Handy oder Laptop. Kein Download nötig.</p>
+      </div>
+      <div class="step-card reveal reveal-delay-1">
+        <h3>Fund erfassen</h3>
+        <p>Tippe auf „Neuer Fund" — fülle Name, Material und Maße aus. Nutze Spracheingabe für freihändige Eingabe.</p>
+      </div>
+      <div class="step-card reveal reveal-delay-2">
+        <h3>Fotos & GPS</h3>
+        <p>Fotografiere den Fund mit der geführten Foto-Funktion. GPS-Koordinaten werden automatisch gespeichert.</p>
+      </div>
+      <div class="step-card reveal reveal-delay-3">
+        <h3>Auswerten & Exportieren</h3>
+        <p>Wechsle in den Labor-Modus: Statistiken ansehen, Funde vergleichen, PDF-Berichte und Fundzettel drucken.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ FOOTER ════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="MaßBots">
+        MaßBots Walldorf
+      </div>
+      <p style="font-size: 0.82rem; max-width: 300px;">FIRST LEGO League 2025/26 — Season UNEARTHED<br>Team aus Walldorf, Baden-Württemberg</p>
+    </div>
+    <ul class="footer-links">
+      <li><a href="#" onclick="openModal('impressum'); return false;">Impressum</a></li>
+      <li><a href="#" onclick="openModal('datenschutz'); return false;">Datenschutz</a></li>
+      <li><a href="mailto:massbots.walldorf@gmail.com">Kontakt</a></li>
+    </ul>
+  </div>
+  <div class="footer-copy">&copy; 2025–2026 MaßBots Walldorf. Alle Rechte vorbehalten.</div>
+</footer>
+
+<!-- ════════════════ MODALS ════════════════ -->
+<div class="modal-overlay" id="impressum-modal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeModal('impressum')">&times;</button>
+    <h2>Impressum</h2>
+    <h3>Angaben gemäß § 5 TMG</h3>
+    <p>MaßBots Walldorf<br>FIRST LEGO League Team<br>Walldorf, Baden-Württemberg, Deutschland</p>
+    <h3>Kontakt</h3>
+    <p>E-Mail: massbots.walldorf@gmail.com</p>
+    <h3>Coach</h3>
+    <p>Andre Arndt</p>
+    <h3>Verantwortlich für den Inhalt</h3>
+    <p>Dies ist ein Schülerprojekt im Rahmen der FIRST LEGO League 2025/26 (Season „UNEARTHED"). Die Website dient ausschließlich der Vorstellung unseres Forschungsprojekts ARDOC.</p>
+    <h3>Haftungsausschluss</h3>
+    <p>Als Schülerprojekt übernehmen wir keine Haftung für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich deren Betreiber verantwortlich.</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="datenschutz-modal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeModal('datenschutz')">&times;</button>
+    <h2>Datenschutzerklärung</h2>
+    <h3>1. Allgemeines</h3>
+    <p>Diese Website wird im Rahmen eines Schülerprojekts (FIRST LEGO League) betrieben und dient der Vorstellung unseres Forschungsprojekts ARDOC.</p>
+    <h3>2. Hosting</h3>
+    <p>Diese Website wird über Netlify (Netlify, Inc., 44 Montgomery Street, Suite 300, San Francisco, CA 94104, USA) gehostet. Beim Besuch der Website werden automatisch technische Daten (z.&nbsp;B. IP-Adresse, Browsertyp, Zugriffszeit) in Server-Logs gespeichert. Dies ist für den Betrieb der Website technisch notwendig.</p>
+    <h3>3. Cookies</h3>
+    <p>Diese Website verwendet keine Cookies und keine Tracking-Tools.</p>
+    <h3>4. Externe Links</h3>
+    <p>Unsere Website enthält Links zu externen Websites (z.&nbsp;B. zur ARDOC-App). Beim Klick auf diese Links gelten die Datenschutzbestimmungen der jeweiligen Anbieter.</p>
+    <h3>5. ARDOC-App</h3>
+    <p>Die ARDOC-App verwendet Supabase als Backend-Dienst. Bei der Nutzung der App werden Daten auf EU-Servern gespeichert. Jede:r Nutzer:in sieht nur eigene Daten (Row-Level Security). Weitere Informationen finden sich in der App selbst.</p>
+    <h3>6. Kontakt</h3>
+    <p>Bei Fragen zum Datenschutz: massbots.walldorf@gmail.com</p>
+  </div>
+</div>
+
+<!-- ════════════════ SCRIPTS ════════════════ -->
+<script>
+// Mobile menu toggle
+const menuToggle = document.getElementById('menuToggle');
+const navLinks = document.getElementById('navLinks');
+menuToggle.addEventListener('click', () => {
+  navLinks.classList.toggle('open');
+  const spans = menuToggle.querySelectorAll('span');
+  if (navLinks.classList.contains('open')) {
+    spans[0].style.transform = 'rotate(45deg) translate(5px, 5px)';
+    spans[1].style.opacity = '0';
+    spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+  } else {
+    spans[0].style.transform = '';
+    spans[1].style.opacity = '';
+    spans[2].style.transform = '';
+  }
+});
+
+// Close menu on link click
+navLinks.querySelectorAll('a').forEach(link => {
+  link.addEventListener('click', () => {
+    navLinks.classList.remove('open');
+    const spans = menuToggle.querySelectorAll('span');
+    spans[0].style.transform = '';
+    spans[1].style.opacity = '';
+    spans[2].style.transform = '';
+  });
+});
+
+// Scroll reveal
+const revealEls = document.querySelectorAll('.reveal');
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+revealEls.forEach(el => revealObserver.observe(el));
+
+// Modals
+function openModal(id) {
+  document.getElementById(id + '-modal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id + '-modal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  });
+});
+
+// Keyboard close
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.active').forEach(m => {
+      m.classList.remove('active');
+      document.body.style.overflow = '';
+    });
+  }
+});
+</script>
+
+</body>
+</html>

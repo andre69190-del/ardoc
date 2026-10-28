@@ -4,7 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#3D2B1F" />
-    <meta name="description" content="ARDOC – Archaeological Documentation. Digitale Funddokumentation für archäologische Grabungen." />
+    <meta name="description" content="ARDOC (ArcDoc) – kostenlose App zur digitalen Funddokumentation bei archäologischen Grabungen: Funde erfassen, fotografieren, verorten, Stratigraphie und Grabungstagebuch führen – auch offline. Ein Projekt von Team Maßbots (FIRST LEGO League)." />
+    <meta name="robots" content="index, follow" />
+    <script>
+      (function () {
+        var l = document.createElement('link'); l.rel = 'canonical';
+        l.href = 'https://arcdoc.arndt-software.de' + (location.pathname || '/');
+        document.head.appendChild(l);
+      })();
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://arcdoc.arndt-software.de/" />
+    <meta property="og:title" content="ARDOC – Digitale Funddokumentation für archäologische Grabungen" />
+    <meta property="og:description" content="Funde erfassen, verorten und auswerten – als installierbare Web-App, auch offline." />
+    <meta property="og:locale" content="de_DE" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,17 +27,24 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="/fonts.css" />
 
-    <title>ARDOC – Archaeological Documentation</title>
+    <title>ARDOC (ArcDoc) – Digitale Funddokumentation für archäologische Grabungen</title>
   </head>
   <body class="font-sans bg-kalkstein text-waldboden antialiased">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:680px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.55">
+        <h1>ARDOC – Digitale Funddokumentation für archäologische Grabungen</h1>
+        <p>ARDOC (auch ArcDoc) ist eine kostenlose Web-App, mit der Grabungsteams Funde direkt im Feld erfassen:
+        Fundnummer, Material, Epoche, Fotos, GPS-Position und Fundkontext. Dazu kommen Grabungstagebuch,
+        Stratigraphie (Harris-Matrix), Fundkarte, Statistiken und Export. Die App läuft im Browser, lässt sich
+        aufs Handy installieren und funktioniert auch ohne Internet.</p>
+        <p>Entstanden im Rahmen der FIRST LEGO League (Team Maßbots, Walldorf).</p>
+        <p><strong>Bitte JavaScript aktivieren, um die App zu nutzen.</strong></p>
+        <p><a href="/datenschutz">Impressum &amp; Datenschutz</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
     <script>
       if ('serviceWorker' in navigator) {

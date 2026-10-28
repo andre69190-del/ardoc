@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arcdoc.arndt-software.de/sitemap.xml

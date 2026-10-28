@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ardoc-v6';
+const CACHE_NAME = 'ardoc-v7';
 const TILE_CACHE = 'ardoc-tiles';
 const OCR_CACHE = 'ardoc-ocr'; // Tesseract.js Worker/Core/Sprachdaten (offline nach Erstnutzung)
 

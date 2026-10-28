@@ -310,6 +310,10 @@ export default function LandingPage({ onReady }) {
           transition={{ delay: 0.8 }}
         >
           Team Maßbots · FLL 2025/26 UNEARTHED
+          <br />
+          <a href="/datenschutz" className="underline text-sand/50 hover:text-sand/70">
+            Impressum &amp; Datenschutz
+          </a>
         </motion.p>
       </div>
     </motion.div>
